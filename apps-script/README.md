@@ -8,13 +8,12 @@ The repository is grouped into [`backend/Code.gs`](./backend/Code.gs) and [`fron
 
 Run `node apps-script/preview.js` in the terminal. In VS Code, open **Ports** and open port **4173**. The preview does not save registrations or take payments.
 
-## Deploy
+## Set up and deploy
 
-1. Create a Google Sheet. Choose **Extensions → Apps Script**.
-2. Paste `backend/Code.gs` into `Code.gs`; create an HTML file named `Index` and paste `frontend/Index.html`.
-3. Run `setup()` and approve access.
-4. In **Project Settings → Script Properties**, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never put the Key Secret in code. Fee defaults to **₹100**; optionally set `MARATHON_AMOUNT_PAISE` (`10000` = ₹100).
-5. Run `authorizeRazorpayConnection()` and approve access.
-6. Deploy as a **Web app**, running as **Me**, accessible to **Anyone**. Test with Razorpay test keys first.
+1. In your current Apps Script project, paste `backend/Code.gs` into `Code.gs`; create an HTML file named `Index` and paste `frontend/Index.html`. You do not need to open Apps Script from the Sheet.
+2. Run `setup()` and approve access. It uses the linked Sheet or creates one for a standalone project. Open **Execution log** and click the logged Sheet URL.
+3. In **Project Settings → Script Properties**, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Never put the Key Secret in code. Fee defaults to **₹100**; optionally set `MARATHON_AMOUNT_PAISE` (`10000` = ₹100).
+4. Run `authorizeRazorpayConnection()` and approve access.
+5. Deploy as a **Web app**, running as **Me**, accessible to **Anyone**. Test with Razorpay test keys first.
 
 Only verified, captured payments become `Paid`. No webhook is configured; reconcile in Razorpay if someone pays but closes the page before verification completes.

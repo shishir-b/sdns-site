@@ -15,16 +15,17 @@ function doGet() {
 }
 
 function setup() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  if (!spreadsheet) throw new Error('Open this script from the registrations spreadsheet.');
+  const properties = PropertiesService.getScriptProperties();
+  const savedId = properties.getProperty('REGISTRATION_SPREADSHEET_ID');
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet()
+    || (savedId ? SpreadsheetApp.openById(savedId) : SpreadsheetApp.create('Marathon Registrations'));
 
   let sheet = spreadsheet.getSheetByName(APP_CONFIG.sheetName);
   if (!sheet) sheet = spreadsheet.insertSheet(APP_CONFIG.sheetName);
   ensureHeaders_(sheet);
 
-  PropertiesService.getScriptProperties()
-    .setProperty('REGISTRATION_SPREADSHEET_ID', spreadsheet.getId());
-  Logger.log('Registration sheet: ' + spreadsheet.getUrl());
+  properties.setProperty('REGISTRATION_SPREADSHEET_ID', spreadsheet.getId());
+  Logger.log('Open registration sheet: ' + spreadsheet.getUrl());
 }
 
 function authorizeRazorpayConnection() {
