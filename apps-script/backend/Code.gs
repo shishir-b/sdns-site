@@ -10,9 +10,8 @@ const APP_CONFIG = {
 };
 
 function doGet() {
-  const template = HtmlService.createTemplateFromFile('Index');
-  template.allowUnpaidRegistrations = unpaidRegistrationsEnabled_();
-  return template.evaluate().setTitle('Marathon Registration');
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Marathon Registration');
 }
 
 function setup() {
@@ -81,40 +80,6 @@ function createPaymentOrder(form) {
       contact: registration.mobile
     }
   };
-}
-
-function saveUnpaidRegistration(form) {
-  if (!unpaidRegistrationsEnabled_()) {
-    throw new Error('Unpaid registrations are disabled.');
-  }
-
-  const registration = validateRegistration_(form);
-  const sheet = getRegistrationSheet_();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    appendRegistration_(sheet, {
-      'Submitted at': new Date(),
-      'Name': safeCell_(registration.name),
-      'College': safeCell_(registration.college),
-      'Email': safeCell_(registration.email),
-      'Mobile': safeCell_(registration.mobile),
-      'Address': safeCell_(registration.address),
-      'Payment Status': 'Unpaid',
-      'Amount': getRegistrationAmount_(),
-      'Currency': APP_CONFIG.currency,
-      'Razorpay Order ID': '',
-      'Razorpay Payment ID': '',
-      'Paid at': ''
-    });
-  } finally {
-    lock.releaseLock();
-  }
-  return { success: true };
-}
-
-function unpaidRegistrationsEnabled_() {
-  return PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') !== 'false';
 }
 
 function confirmPayment(payment) {
