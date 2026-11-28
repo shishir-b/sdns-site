@@ -107,6 +107,8 @@
   input:focus, textarea:focus { background: white; border-color: var(--green); }
   textarea { min-height: 92px; resize: vertical; }
   .form-footer { margin-top: 25px; }
+  .form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .button-secondary { background: white; border: 1px solid var(--line); }
   .privacy-note { color: var(--muted); font-size: .8rem; margin: 14px 0 0; }
   .status { border-radius: 10px; display: none; font-size: .9rem; margin-top: 16px; padding: 12px 14px; }
   .status.show { display: block; }
@@ -200,10 +202,19 @@
           </div>
 
           <div class="form-footer">
-            <button class="button" id="submit-button" type="submit">Pay &amp; submit registration</button>
+            <div class="form-actions">
+              <button class="button" id="submit-button" type="submit">Pay &amp; submit registration</button>
+              <? if (allowUnpaidRegistrations) { ?>
+                <button class="button button-secondary" id="unpaid-button" type="submit">
+                  Save test registration (unpaid)
+                </button>
+              <? } ?>
+            </div>
             <p class="privacy-note">
-              Your details are saved with a pending payment order. Your place is confirmed only
-              after Razorpay verifies your payment.
+              Pay with Razorpay to confirm your place.
+              <? if (allowUnpaidRegistrations) { ?>
+                Test submissions are saved as unpaid and do not confirm a registration.
+              <? } ?>
             </p>
             <div class="status" id="form-status" role="status" aria-live="polite"></div>
           </div>
@@ -215,6 +226,7 @@
     <script>
   const form = document.getElementById('registration-form');
   const button = document.getElementById('submit-button');
+  const unpaidButton = document.getElementById('unpaid-button');
   const status = document.getElementById('form-status');
   let pendingPayment = null;
 
@@ -233,21 +245,41 @@
       showStatus('Local preview only. Deploy the Apps Script app to accept registrations.', 'error');
       return;
     }
-    if (!window.Razorpay) {
+    const saveUnpaid = event.submitter === unpaidButton && unpaidButton;
+    if (!saveUnpaid && !window.Razorpay) {
       showStatus('Secure checkout did not load. Check your connection and try again.', 'error');
       return;
     }
 
-    button.disabled = true;
-    button.textContent = 'Preparing secure checkout...';
+    setButtonsDisabled(true);
+    if (saveUnpaid) {
+      unpaidButton.textContent = 'Saving unpaid registration...';
+    } else {
+      button.textContent = 'Preparing secure checkout...';
+    }
     status.className = 'status';
 
     const values = Object.fromEntries(new FormData(form).entries());
+    if (saveUnpaid) {
+      google.script.run
+        .withSuccessHandler(function () {
+          form.reset();
+          showStatus('Details saved as unpaid. No payment was taken and your registration is not confirmed.', 'success');
+          restoreButtons();
+        })
+        .withFailureHandler(function (error) {
+          showStatus(error && error.message ? error.message : 'We could not save your response. Please try again.', 'error');
+          restoreButtons();
+        })
+        .saveUnpaidRegistration(values);
+      return;
+    }
+
     google.script.run
       .withSuccessHandler(openCheckout)
       .withFailureHandler(function (error) {
         showStatus(error && error.message ? error.message : 'We could not start checkout. Please try again.', 'error');
-        restoreButton();
+        restoreButtons();
       })
       .createPaymentOrder(values);
   });
@@ -278,7 +310,7 @@
                 'Checkout closed before this site confirmed payment. If you paid, do not pay again; contact the organizers with your payment reference.',
                 'error'
               );
-              restoreButton();
+              restoreButtons();
             }
           }
         }
@@ -290,12 +322,12 @@
       checkout.open();
     } catch (error) {
       showStatus('Could not open secure checkout. Please try again or contact the organizers.', 'error');
-      restoreButton();
+      restoreButtons();
     }
   }
 
   function verifyPendingPayment() {
-    button.disabled = true;
+    setButtonsDisabled(true);
     button.textContent = 'Verifying payment...';
     showStatus('Checking payment securely with Razorpay...', 'success');
 
@@ -304,24 +336,34 @@
         pendingPayment = null;
         form.reset();
         showStatus('Payment verified. Your marathon registration is confirmed.', 'success');
-        restoreButton();
+        restoreButtons();
       })
       .withFailureHandler(function (error) {
         const message = error && error.message
           ? error.message
           : 'We could not verify the payment yet.';
         showStatus(message + ' Do not pay again. Click the button to retry verification.', 'error');
-        button.disabled = false;
+        setButtonsDisabled(false);
+        unpaidButton && (unpaidButton.disabled = true);
         button.textContent = 'Retry payment verification';
       })
       .confirmPayment(pendingPayment);
   }
 
-  function restoreButton() {
-    button.disabled = false;
+  function setButtonsDisabled(disabled) {
+    button.disabled = disabled;
+    if (unpaidButton) unpaidButton.disabled = disabled;
+  }
+
+  function restoreButtons() {
+    setButtonsDisabled(false);
     button.textContent = pendingPayment
       ? 'Retry payment verification'
       : 'Pay & submit registration';
+    if (unpaidButton) {
+      unpaidButton.disabled = Boolean(pendingPayment);
+      unpaidButton.textContent = 'Save test registration (unpaid)';
+    }
   }
 </script>
 

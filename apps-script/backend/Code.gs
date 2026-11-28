@@ -10,8 +10,10 @@ const APP_CONFIG = {
 };
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Marathon Registration');
+  const template = HtmlService.createTemplateFromFile('Index');
+  template.allowUnpaidRegistrations =
+    PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') === 'true';
+  return template.evaluate().setTitle('Marathon Registration');
 }
 
 function setup() {
@@ -82,6 +84,36 @@ function createPaymentOrder(form) {
   };
 }
 
+function saveUnpaidRegistration(form) {
+  if (PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') !== 'true') {
+    throw new Error('Unpaid registrations are disabled.');
+  }
+
+  const registration = validateRegistration_(form);
+  const sheet = getRegistrationSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    appendRegistration_(sheet, {
+      'Submitted at': new Date(),
+      'Name': safeCell_(registration.name),
+      'College': safeCell_(registration.college),
+      'Email': safeCell_(registration.email),
+      'Mobile': safeCell_(registration.mobile),
+      'Address': safeCell_(registration.address),
+      'Payment Status': 'Unpaid',
+      'Amount': getRegistrationAmount_(),
+      'Currency': APP_CONFIG.currency,
+      'Razorpay Order ID': '',
+      'Razorpay Payment ID': '',
+      'Paid at': ''
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return { success: true };
+}
+
 function confirmPayment(payment) {
   const orderId = cleanText_(payment && payment.orderId, 80);
   const paymentId = cleanText_(payment && payment.paymentId, 80);
@@ -137,14 +169,24 @@ function getRazorpayConfig_() {
   const properties = PropertiesService.getScriptProperties();
   const keyId = (properties.getProperty('RAZORPAY_KEY_ID') || '').trim();
   const keySecret = (properties.getProperty('RAZORPAY_KEY_SECRET') || '').trim();
-  const amountText = properties.getProperty('MARATHON_AMOUNT_PAISE') || APP_CONFIG.amountPaise;
-  const amount = Number(amountText);
 
   if (!keyId || !keySecret) throw new Error('Add Razorpay API keys in Script Properties.');
+  return {
+    keyId: keyId,
+    keySecret: keySecret,
+    amount: getRegistrationAmount_(),
+    currency: APP_CONFIG.currency
+  };
+}
+
+function getRegistrationAmount_() {
+  const amountText = PropertiesService.getScriptProperties().getProperty('MARATHON_AMOUNT_PAISE')
+    || APP_CONFIG.amountPaise;
+  const amount = Number(amountText);
   if (!/^\d+$/.test(String(amountText)) || !Number.isSafeInteger(amount) || amount <= 0) {
     throw new Error('Fee must be a positive whole number of paise.');
   }
-  return { keyId: keyId, keySecret: keySecret, amount: amount, currency: APP_CONFIG.currency };
+  return amount;
 }
 
 function validateRegistration_(form) {
