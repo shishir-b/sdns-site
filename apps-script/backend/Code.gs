@@ -11,8 +11,7 @@ const APP_CONFIG = {
 
 function doGet() {
   const template = HtmlService.createTemplateFromFile('Index');
-  template.allowUnpaidRegistrations =
-    PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') === 'true';
+  template.allowUnpaidRegistrations = unpaidRegistrationsEnabled_();
   return template.evaluate().setTitle('Marathon Registration');
 }
 
@@ -85,7 +84,7 @@ function createPaymentOrder(form) {
 }
 
 function saveUnpaidRegistration(form) {
-  if (PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') !== 'true') {
+  if (!unpaidRegistrationsEnabled_()) {
     throw new Error('Unpaid registrations are disabled.');
   }
 
@@ -112,6 +111,10 @@ function saveUnpaidRegistration(form) {
     lock.releaseLock();
   }
   return { success: true };
+}
+
+function unpaidRegistrationsEnabled_() {
+  return PropertiesService.getScriptProperties().getProperty('ALLOW_UNPAID_REGISTRATIONS') !== 'false';
 }
 
 function confirmPayment(payment) {
