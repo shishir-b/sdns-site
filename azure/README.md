@@ -1,0 +1,35 @@
+# Azure deployment
+
+The site is split into a static frontend and a serverless API. The frontend is in `static/`; the Node.js Azure Functions API and its tests are in `api/`. Azure Table Storage replaces Google Sheets. Razorpay remains the payment provider. No paid app server or provisioned SQL database is required.
+
+## Azure resources
+
+1. Create an Azure Storage account and a table named `Registrations`.
+2. Create a Function App on the Consumption plan using Node.js 20. Enable its system-assigned managed identity. Give that identity the **Storage Table Data Contributor** role on the Storage account.
+3. Configure these Function App settings:
+   - `AZURE_TABLE_URL`: `https://<storage-account>.table.core.windows.net/Registrations`
+   - `ADMIN_PASSWORD`: the shared admin password. Keep it in Function App settings, never in the frontend or repository.
+   - `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: Razorpay API credentials.
+   - `ALLOWED_ORIGINS`: the exact Static Web App origin, for example `https://<site>.azurestaticapps.net` (no trailing slash).
+   - Optionally set `MARATHON_AMOUNT_PAISE` (default `10100`) and `CASH_AMOUNT_PAISE` (default `20000`).
+4. Create an **Azure Static Web App** on the Free plan, connect this GitHub repository, and select the branch you deploy from. In the build setup, enter:
+   - App location: `/azure/static`
+   - API location: leave blank (the API is a separate Function App)
+   - Output location: leave blank (the static files are already built)
+   Azure creates a GitHub Actions workflow. After the first deployment, copy the site's `https://...azurestaticapps.net` URL into the Function App's `ALLOWED_ORIGINS` setting.
+5. Set `apiBaseUrl` in `static/config.js` to the Function App origin, for example `https://<function-app>.azurewebsites.net`. Do not add `/api` to that value. Commit and push this change to the selected branch to trigger the Static Web App deployment.
+6. Deploy the Functions project from this directory's `api/` folder with Azure Functions Core Tools (`func azure functionapp publish <function-app-name>`).
+
+The Function App also needs its normal `AzureWebJobsStorage` setting for the Functions runtime. It can use the same Storage account. For local development, set `AZURE_TABLE_SAS_TOKEN` to a short-lived table SAS in local environment settings instead of using managed identity; do not commit local settings or SAS values.
+
+## Admin site
+
+Open `/admin.html` on the Static Web App, sign in with `ADMIN_PASSWORD`, and use the dashboard to search registrations, filter by payment status, export CSV, and mark cash registrations as paid. There is no admin token-signing secret: the API checks the shared password for admin requests over HTTPS. The page keeps the password in `sessionStorage` only for the current browser tab; signing out clears it. Use a unique password and do not put it in `config.js`, source control, or a URL.
+
+## Updating and redeploying
+
+Push changes to the branch selected when creating the Static Web App; its GitHub Actions workflow deploys `azure/static/` automatically. Changes under `azure/api/` need a separate `func azure functionapp publish <function-app-name>` deployment. Keep `apiBaseUrl` pointed at the Function App, and keep `ALLOWED_ORIGINS` set to the exact Static Web App URL.
+
+## Validate locally
+
+Run the API unit tests with `node --test azure/api/test.js`. The API uses only Node.js built-ins and the Azure Functions v4 Node.js programming model; it does not require npm packages.

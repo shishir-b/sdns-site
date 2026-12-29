@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <base target="_top">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <style>
@@ -32,6 +31,7 @@
     letter-spacing: -.08em; width: 36px;
   }
   .top-link { font-size: .9rem; font-weight: 750; }
+  nav.top-link { display: flex; gap: 18px; }
   .top-link:hover { color: var(--green); }
 
   .hero { background: #14251d; color: #f5f6ef; overflow: hidden; }
@@ -160,7 +160,10 @@
         <span class="brand-mark" aria-hidden="true">SD</span>
         <span>SHREE DATTA GROUP</span>
       </a>
-      <a class="top-link" href="#registration" target="_self">GET REGISTERED</a>
+      <nav class="top-link" aria-label="Main navigation">
+        <a href="#registration">GET REGISTERED</a>
+        <a href="/admin.html">ADMIN</a>
+      </nav>
     </header>
 
     <main>
@@ -306,7 +309,7 @@
           <article class="policy-card" id="privacy">
             <h3>Privacy Policy</h3>
             <p>We collect your name, mobile number, email, education, address, district, gender, age, marathon category, and payment mode. Blood group is optional. These details are used to administer registration, contact participants about event arrangements, and record payment status.</p>
-            <p>Registration information is stored using Google Apps Script and Google Sheets. Razorpay processes online payments; this site records payment references and status, not card or UPI credentials.</p>
+            <p>Registration information is stored in Azure. Razorpay processes online payments; this site records payment references and status, not card or UPI credentials.</p>
             <p>For questions about your registration information, contact the event organizers at <a href="mailto:shishirbhalerao69@gmail.com">shishirbhalerao69@gmail.com</a> or <a href="tel:+918459014341">+91 84590 14341</a>.</p>
           </article>
 
@@ -328,6 +331,7 @@
         <a href="mailto:shishirbhalerao69@gmail.com">Contact</a>
       </nav>
     </footer>
+    <script src="/config.js"></script>
     <script>
   const form = document.getElementById('registration-form');
   const button = document.getElementById('submit-button');
@@ -367,10 +371,6 @@
       submitCashRegistration();
       return;
     }
-    if (!window.google || !google.script || !google.script.run) {
-      showStatus('Local preview only. Deploy the Apps Script app to accept registrations.', 'error');
-      return;
-    }
     if (!window.Razorpay) {
       showStatus('Secure checkout did not load. Check your connection and try again.', 'error');
       return;
@@ -381,37 +381,31 @@
     status.className = 'status';
 
     const values = Object.fromEntries(new FormData(form).entries());
-    google.script.run
-      .withSuccessHandler(openCheckout)
-      .withFailureHandler(function (error) {
-        showStatus(error && error.message ? error.message : 'We could not start checkout. Please try again.', 'error');
+    apiRequest('create-order', values)
+      .then(openCheckout)
+      .catch(function (error) {
+        showStatus(error.message || 'We could not start checkout. Please try again.', 'error');
         restoreButton();
-      })
-      .createPaymentOrder(values);
+      });
   });
 
   function submitCashRegistration() {
-    if (!window.google || !google.script || !google.script.run) {
-      showStatus('Local preview only. Deploy the Apps Script app to accept registrations.', 'error');
-      return;
-    }
     setButtonsDisabled(true);
     button.textContent = 'Submitting registration...';
     status.className = 'status';
 
     const values = Object.fromEntries(new FormData(form).entries());
-    google.script.run
-      .withSuccessHandler(function () {
+    apiRequest('cash-registration', values)
+      .then(function () {
         form.reset();
         updatePaymentMode();
         showStatus('Cash registration submitted. Please pay the event coordinator by 30.01.2027 and collect your receipt.', 'success');
         restoreButton();
       })
-      .withFailureHandler(function (error) {
-        showStatus(error && error.message ? error.message : 'We could not submit your registration. Please try again.', 'error');
+      .catch(function (error) {
+        showStatus(error.message || 'We could not submit your registration. Please try again.', 'error');
         restoreButton();
       })
-      .submitCashRegistration(values);
   }
 
   function openCheckout(order) {
@@ -473,23 +467,36 @@
     button.textContent = 'Verifying payment...';
     showStatus('Checking payment securely with Razorpay...', 'success');
 
-    google.script.run
-      .withSuccessHandler(function () {
+    apiRequest('verify-payment', pendingPayment)
+      .then(function () {
         pendingPayment = null;
         form.reset();
         updatePaymentMode();
         showStatus('Payment verified. Your marathon registration is confirmed.', 'success');
         restoreButton();
       })
-      .withFailureHandler(function (error) {
-        const message = error && error.message
-          ? error.message
-          : 'We could not verify the payment yet.';
+      .catch(function (error) {
+        const message = error.message || 'We could not verify the payment yet.';
         showStatus(message + ' Do not pay again. Click the button to retry verification.', 'error');
         setButtonsDisabled(false);
         button.textContent = 'Retry payment verification';
       })
-      .confirmPayment(pendingPayment);
+  }
+
+  function apiRequest(path, body) {
+    const base = (window.APP_CONFIG && window.APP_CONFIG.apiBaseUrl) || '';
+    return fetch(base.replace(/\/$/, '') + '/api/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(readApiResponse);
+  }
+
+  function readApiResponse(response) {
+    return response.json().catch(function () { return {}; }).then(function (result) {
+      if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
+      return result;
+    });
   }
 
   function restoreButton() {

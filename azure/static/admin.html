@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marathon Admin</title>
+  <script src="/config.js"></script>
+  <style>
+    :root {
+      color: #15241d;
+      background: #f5f6ef;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header, main { margin: auto; max-width: 1240px; padding: 22px; }
+    header { align-items: center; display: flex; justify-content: space-between; }
+    a { color: #214f39; font-weight: 750; text-decoration: none; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.05em; margin: 0; }
+    .panel, .stat {
+      background: white; border: 1px solid #e2e8de; border-radius: 16px;
+      box-shadow: 0 12px 35px #15241d0a;
+    }
+    .panel { padding: clamp(18px, 3vw, 30px); }
+    .login { margin: 50px auto; max-width: 440px; }
+    .login h2 { margin-top: 0; }
+    label { display: block; font-size: .9rem; font-weight: 750; margin-bottom: 8px; }
+    input, select, button { font: inherit; }
+    input, select {
+      background: #fbfcf9; border: 1px solid #dce4db; border-radius: 9px;
+      min-height: 46px; padding: 10px 12px; width: 100%;
+    }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 3px solid #7d9d30; outline-offset: 3px;
+    }
+    button {
+      background: #214f39; border: 0; border-radius: 9px; color: white;
+      cursor: pointer; font-weight: 750; min-height: 43px; padding: 9px 14px;
+    }
+    button:disabled { cursor: wait; opacity: .6; }
+    .login button { margin-top: 14px; width: 100%; }
+    .toolbar { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+    .filters { display: flex; flex: 1; flex-wrap: wrap; gap: 12px; }
+    .filters label { flex: 1 1 230px; margin: 0; }
+    .filters select { margin-top: 7px; }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .stats { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px 0; }
+    .stat { padding: 16px; }
+    .stat span { color: #718078; display: block; font-size: .8rem; }
+    .stat strong { display: block; font-size: 1.6rem; margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; min-width: 1000px; width: 100%; }
+    th, td { border-bottom: 1px solid #e2e8de; padding: 12px 10px; text-align: left; vertical-align: top; }
+    th { color: #536158; font-size: .76rem; letter-spacing: .04em; text-transform: uppercase; }
+    td { font-size: .88rem; }
+    td small { color: #718078; display: block; margin-top: 3px; }
+    .empty { color: #718078; padding: 32px 10px; text-align: center; }
+    .message { color: #9c2f21; min-height: 1.4em; margin: 12px 0 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      header, main { padding: 16px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar-actions { width: 100%; }
+      .toolbar-actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Registration admin</h1>
+    <nav><a href="/">← Public registration site</a></nav>
+  </header>
+  <main>
+    <section class="panel login" id="login-panel">
+      <h2>Admin sign in</h2>
+      <form id="login-form">
+        <label for="password">Admin password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+        <p class="message" id="login-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="panel toolbar">
+        <div class="filters">
+          <label for="search">Search participants
+            <input id="search" type="search" placeholder="Name, mobile, email, district">
+          </label>
+          <label for="status-filter">Payment status
+            <select id="status-filter">
+              <option value="">All statuses</option>
+              <option>Pending</option>
+              <option>Cash Due</option>
+              <option>Paid</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="refresh-button">Refresh</button>
+          <button type="button" id="export-button">Export CSV</button>
+          <button type="button" id="logout-button">Sign out</button>
+        </div>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span>Total registrations</span><strong id="total-count">0</strong></div>
+        <div class="stat"><span>Paid</span><strong id="paid-count">0</strong></div>
+        <div class="stat"><span>Cash due</span><strong id="cash-count">0</strong></div>
+        <div class="stat"><span>Online pending</span><strong id="pending-count">0</strong></div>
+      </div>
+
+      <p class="message" id="dashboard-message" role="status" aria-live="polite"></p>
+      <div class="panel table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Participant</th><th>Contact</th><th>Category / age</th>
+              <th>Payment</th><th>Registered</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="registration-rows"></tbody>
+        </table>
+        <p class="empty" id="empty-message" hidden>No registrations match this search.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const API_BASE = ((window.APP_CONFIG && window.APP_CONFIG.apiBaseUrl) || '').replace(/\/$/, '');
+    const PASSWORD_KEY = 'marathon-admin-password';
+    const loginPanel = document.getElementById('login-panel');
+    const dashboard = document.getElementById('dashboard');
+    const loginMessage = document.getElementById('login-message');
+    const dashboardMessage = document.getElementById('dashboard-message');
+    const rowsElement = document.getElementById('registration-rows');
+    let registrations = [];
+
+    document.getElementById('login-form').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      loginMessage.textContent = '';
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
+      try {
+        const password = document.getElementById('password').value;
+        await request('admin/login', {
+          method: 'POST',
+          body: { password: password }
+        });
+        sessionStorage.setItem(PASSWORD_KEY, password);
+        document.getElementById('password').value = '';
+        await showDashboard();
+      } catch (error) {
+        loginMessage.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('search').addEventListener('input', renderRows);
+    document.getElementById('status-filter').addEventListener('change', renderRows);
+    document.getElementById('refresh-button').addEventListener('click', loadRegistrations);
+    document.getElementById('logout-button').addEventListener('click', signOut);
+    document.getElementById('export-button').addEventListener('click', exportCsv);
+
+    async function showDashboard() {
+      loginPanel.hidden = true;
+      dashboard.hidden = false;
+      await loadRegistrations();
+    }
+
+    async function loadRegistrations() {
+      dashboardMessage.textContent = 'Loading registrations...';
+      try {
+        const result = await request('admin/registrations', { method: 'GET', authenticated: true });
+        registrations = result.registrations;
+        dashboardMessage.textContent = '';
+        updateCounts();
+        renderRows();
+      } catch (error) {
+        if (error.status === 401) signOut();
+        dashboardMessage.textContent = error.message;
+      }
+    }
+
+    function renderRows() {
+      const search = document.getElementById('search').value.trim().toLowerCase();
+      const status = document.getElementById('status-filter').value;
+      const filtered = registrations.filter(function (registration) {
+        const text = [
+          registration.name, registration.mobile, registration.email, registration.district
+        ].join(' ').toLowerCase();
+        return (!search || text.includes(search)) &&
+          (!status || registration.paymentStatus === status);
+      });
+
+      rowsElement.replaceChildren();
+      filtered.forEach(function (registration) {
+        const row = document.createElement('tr');
+        addCell(row, registration.name || '—');
+        const contact = addCell(row, registration.mobile || '—');
+        addSmall(contact, registration.email || '');
+        const category = addCell(row, registration.category || '—');
+        addSmall(category, 'Age ' + (registration.age || '—'));
+        const payment = addCell(row, registration.paymentStatus || '—');
+        addSmall(payment, registration.paymentMode + ' · ₹' + (registration.amount / 100).toFixed(2));
+        addCell(row, formatDate(registration.createdAt));
+        const action = document.createElement('td');
+        if (registration.paymentMode === 'Cash' && registration.paymentStatus === 'Cash Due') {
+          const markButton = document.createElement('button');
+          markButton.type = 'button';
+          markButton.textContent = 'Mark cash paid';
+          markButton.addEventListener('click', function () {
+            markCashPaid(registration.rowKey, markButton);
+          });
+          action.appendChild(markButton);
+        } else {
+          action.textContent = registration.paidAt ? 'Paid ' + formatDate(registration.paidAt) : '—';
+        }
+        row.appendChild(action);
+        rowsElement.appendChild(row);
+      });
+      document.getElementById('empty-message').hidden = filtered.length !== 0;
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function addSmall(parent, value) {
+      const small = document.createElement('small');
+      small.textContent = value;
+      parent.appendChild(small);
+    }
+
+    async function markCashPaid(rowKey, button) {
+      button.disabled = true;
+      dashboardMessage.textContent = '';
+      try {
+        await request('admin/mark-cash-paid', {
+          method: 'POST',
+          authenticated: true,
+          body: { rowKey: rowKey }
+        });
+        await loadRegistrations();
+      } catch (error) {
+        dashboardMessage.textContent = error.message;
+        button.disabled = false;
+      }
+    }
+
+    function updateCounts() {
+      document.getElementById('total-count').textContent = registrations.length;
+      document.getElementById('paid-count').textContent =
+        registrations.filter(function (item) { return item.paymentStatus === 'Paid'; }).length;
+      document.getElementById('cash-count').textContent =
+        registrations.filter(function (item) { return item.paymentStatus === 'Cash Due'; }).length;
+      document.getElementById('pending-count').textContent =
+        registrations.filter(function (item) { return item.paymentStatus === 'Pending'; }).length;
+    }
+
+    function exportCsv() {
+      const columns = [
+        ['Created at', 'createdAt'], ['Name', 'name'], ['Mobile', 'mobile'], ['Email', 'email'],
+        ['Education', 'education'], ['Address', 'address'], ['District', 'district'],
+        ['Gender', 'gender'], ['Age', 'age'], ['Blood group', 'bloodGroup'], ['Category', 'category'],
+        ['Payment mode', 'paymentMode'], ['Payment status', 'paymentStatus'], ['Amount', 'amount'],
+        ['Currency', 'currency'], ['Razorpay order ID', 'razorpayOrderId'],
+        ['Razorpay payment ID', 'razorpayPaymentId'], ['Paid at', 'paidAt']
+      ];
+      const csv = [columns.map(function (column) { return csvCell(column[0]); }).join(',')]
+        .concat(registrations.map(function (item) {
+          return columns.map(function (column) {
+            const value = column[1] === 'amount' ? (item.amount / 100).toFixed(2) : item[column[1]];
+            return csvCell(value);
+          }).join(',');
+        })).join('\r\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'marathon-registrations.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function csvCell(value) {
+      let text = value === undefined || value === null ? '' : String(value);
+      if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+    }
+
+    async function request(path, options) {
+      options = options || {};
+      const headers = {};
+      if (options.body) headers['Content-Type'] = 'application/json';
+      if (options.authenticated) {
+        headers.Authorization = 'Bearer ' + sessionStorage.getItem(PASSWORD_KEY);
+      }
+      const response = await fetch(API_BASE + '/api/' + path, {
+        method: options.method || 'GET',
+        headers: headers,
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      const result = await response.json().catch(function () { return {}; });
+      if (!response.ok) {
+        const error = new Error(result.error || 'The request could not be completed.');
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    }
+
+    function signOut() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      registrations = [];
+      dashboard.hidden = true;
+      loginPanel.hidden = false;
+      loginMessage.textContent = '';
+      dashboardMessage.textContent = '';
+    }
+
+    if (sessionStorage.getItem(PASSWORD_KEY)) showDashboard();
+  </script>
+</body>
+</html>
