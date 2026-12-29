@@ -10,7 +10,7 @@ The site is split into a static frontend and a serverless API. The frontend is i
    - `AZURE_TABLE_URL`: `https://<storage-account>.table.core.windows.net/Registrations`
    - `ADMIN_PASSWORD`: the shared admin password. Keep it in Function App settings, never in the frontend or repository.
    - `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: Razorpay API credentials.
-   - `ALLOWED_ORIGINS`: the exact Static Web App origin, for example `https://<site>.azurestaticapps.net` (no trailing slash).
+   - `ALLOWED_ORIGINS`: the exact Static Web App origin, for example `https://lemon-pebble-085ebec00.6.azurestaticapps.net` (no trailing slash).
    - Optionally set `MARATHON_AMOUNT_PAISE` (default `10100`) and `CASH_AMOUNT_PAISE` (default `20000`).
 4. Create an **Azure Static Web App** on the Free plan, connect this GitHub repository, and select the branch you deploy from. In the build setup, enter:
    - App location: `/azure/static`
@@ -20,7 +20,7 @@ The site is split into a static frontend and a serverless API. The frontend is i
 5. Set `apiBaseUrl` in `static/config.js` to the Function App origin, for example `https://<function-app>.azurewebsites.net`. Do not add `/api` to that value. Commit and push this change to the selected branch to trigger the Static Web App deployment.
 6. Deploy the Functions project from this directory's `api/` folder with Azure Functions Core Tools (`func azure functionapp publish <function-app-name>`).
 
-The Function App also needs its normal `AzureWebJobsStorage` setting for the Functions runtime. It can use the same Storage account. For local development, set `AZURE_TABLE_SAS_TOKEN` to a short-lived table SAS in local environment settings instead of using managed identity; do not commit local settings or SAS values.
+The Function App also needs its normal `AzureWebJobsStorage` setting for the Functions runtime. It can use the same Storage account. Configure CORS in **both** places: set `ALLOWED_ORIGINS` as a Function App application setting, and in the Function App's **API → CORS** page add the same exact Static Web App origin to the allowed origins, then save and restart the Function App. The Azure Functions host handles CORS preflight requests before the API code runs, so setting only `ALLOWED_ORIGINS` may still leave browser requests blocked. Do not use `*` for the production origin. For local development, set `AZURE_TABLE_SAS_TOKEN` to a short-lived table SAS in local environment settings instead of using managed identity; do not commit local settings or SAS values.
 
 ## Admin site
 

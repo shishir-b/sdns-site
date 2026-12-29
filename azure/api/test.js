@@ -55,6 +55,20 @@ test('rejects cross-origin calls that are not configured', async function () {
   assert.equal(context.res.status, 403);
 });
 
+test('allows preflight and returns CORS headers for the configured site origin', async function () {
+  const allowedOrigin = 'https://lemon-pebble-085ebec00.6.azurestaticapps.net';
+  process.env.ALLOWED_ORIGINS = allowedOrigin;
+  const context = { log: { error: function () {} } };
+  await api(context, {
+    url: 'https://function.example/api/admin/login',
+    method: 'OPTIONS',
+    headers: { origin: allowedOrigin }
+  });
+  assert.equal(context.res.status, 204);
+  assert.equal(context.res.headers['Access-Control-Allow-Origin'], allowedOrigin);
+  assert.match(context.res.headers['Access-Control-Allow-Headers'], /Authorization/);
+});
+
 test('uses the configured Azure Table URL and SAS token for writes', async function () {
   process.env.AZURE_TABLE_URL = 'https://storage.example/Registrations';
   process.env.AZURE_TABLE_SAS_TOKEN = 'sig=abc&sp=raud';

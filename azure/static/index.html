@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Register for Tirora Marathon on 2 February 2027 at Shree Datta Nursing College, Tirora.">
+    <title>Tirora Marathon</title>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <style>
   :root {
@@ -13,7 +16,7 @@
     --line: #e2e8de;
     color: var(--ink);
     background: var(--paper);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: Inter, "Noto Sans Devanagari", ui-sans-serif, system-ui, Arial, sans-serif;
   }
 
   * { box-sizing: border-box; }
@@ -162,7 +165,6 @@
       </a>
       <nav class="top-link" aria-label="Main navigation">
         <a href="#registration">GET REGISTERED</a>
-        <a href="/admin.html">ADMIN</a>
       </nav>
     </header>
 
@@ -181,7 +183,7 @@
           </div>
           <div class="hero-art" aria-hidden="true">
             <div class="art-copy">
-              <span class="runner" role="img" aria-label="Runner">🏃‍♂️</span>
+              <span class="runner" role="img" aria-label="Runner">&#x1F3C3;&#x200D;&#x2642;&#xFE0F;</span>
               <strong>TIRORA</strong>
               <span>SHREE DATTA GROUP MARATHON</span>
             </div>
@@ -267,10 +269,10 @@
           </div>
 
           <div class="payment-note" id="online-note" hidden>
-            <p>Online registration fee: ₹101.</p>
+            <p>Online registration fee: &#8377;101.</p>
           </div>
           <div class="payment-note" id="cash-note" hidden>
-            <p><strong>Cash registration fee: ₹200. Participants must hand over their registration fee to the event coordinator on or before 30.01.2027.</strong> Late or spot booking will be charged ₹200.</p>
+            <p><strong>Cash registration fee: &#8377;200. Participants must hand over their registration fee to the event coordinator on or before 30.01.2027.</strong> Late or spot booking will be charged &#8377;200.</p>
             <p><strong>नकद पंजीकरण शुल्क ₹200 है। प्रतिभागियों को अपनी रजिस्ट्रेशन फीस 30.01.2027 तक या उससे पहले इवेंट कोऑर्डिनेटर के पास जमा करनी होगी।</strong> नोट: लेट या स्पॉट बुकिंग के लिए ₹200 शुल्क लिया जाएगा।</p>
             <p>नकद राशि जमा करने के बाद अपनी भुगतान रसीद अवश्य प्राप्त करें।</p>
           </div>
@@ -282,6 +284,7 @@
             </p>
             <div class="status" id="form-status" role="status" aria-live="polite"></div>
           </div>
+          <p class="privacy-note">By registering, you agree to our <a href="/terms.html">Terms and Conditions</a>.</p>
         </form>
       </section>
 
@@ -295,17 +298,6 @@
         </div>
 
         <div class="policy-list">
-          <article class="policy-card" id="terms">
-            <h3>Terms and Conditions</h3>
-            <p>Shree Datta Group Marathon will take place on 2 February 2027 at Shree Datta Nursing College, Tirora. The categories are Girl's 5km and Boys 7km.</p>
-            <ul>
-              <li>Participants must submit accurate registration details and select the correct marathon category.</li>
-              <li>The online registration fee is ₹101. Online registration is confirmed after Razorpay payment is successfully verified.</li>
-              <li>The cash registration fee is ₹200. Cash must be handed to the event coordinator on or before 30 January 2027. Late or spot booking is ₹200. Participants paying cash should collect a receipt.</li>
-              <li>Submitting the form with Cash selected records a cash-due registration; it does not mean the cash fee has already been paid.</li>
-            </ul>
-          </article>
-
           <article class="policy-card" id="privacy">
             <h3>Privacy Policy</h3>
             <p>We collect your name, mobile number, email, education, address, district, gender, age, marathon category, and payment mode. Blood group is optional. These details are used to administer registration, contact participants about event arrangements, and record payment status.</p>
@@ -325,7 +317,7 @@
     <footer>
       <p>SHREE DATTA GROUP MARATHON / TIRORA</p>
       <nav class="policy-links" aria-label="Event policies">
-        <a href="#terms">Terms and Conditions</a>
+        <a href="/terms.html">Terms and Conditions</a>
         <a href="#privacy">Privacy Policy</a>
         <a href="#cancellation">Cancellation and Refund Policy</a>
         <a href="mailto:shishirbhalerao69@gmail.com">Contact</a>
@@ -353,7 +345,7 @@
     privacyNote.hidden = isCash;
     button.textContent = isCash
       ? 'Submit cash registration'
-      : isOnline ? 'Pay ₹101 with Razorpay' : 'Continue to online payment';
+      : isOnline ? 'Pay \u20B9101 with Razorpay' : 'Continue to online payment';
   }
 
   function showStatus(message, kind) {
@@ -505,7 +497,7 @@
       ? 'Retry payment verification'
       : paymentMode.value === 'Cash'
         ? 'Submit cash registration'
-        : paymentMode.value === 'Online' ? 'Pay ₹101 with Razorpay' : 'Continue to online payment';
+        : paymentMode.value === 'Online' ? 'Pay \u20B9101 with Razorpay' : 'Continue to online payment';
   }
 
   function setButtonsDisabled(disabled) {
