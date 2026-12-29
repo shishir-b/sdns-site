@@ -198,7 +198,11 @@ async function listRegistrations() {
         }
       : null;
   } while (continuation);
-  return records.map(publicRegistration);
+  return filterConfirmedRegistrations(records).map(publicRegistration);
+}
+
+function filterConfirmedRegistrations(records) {
+  return records.filter(function (record) { return record.PaymentStatus !== 'Pending'; });
 }
 
 async function markCashPaid(rowKey) {
@@ -493,6 +497,7 @@ function constantTimeEquals(left, right) {
 module.exports = handler;
 module.exports._test = {
   validateRegistration: validateRegistration,
+  filterConfirmedRegistrations: filterConfirmedRegistrations,
   constantTimeEquals: constantTimeEquals,
   requireAdmin: requireAdmin,
   login: login,

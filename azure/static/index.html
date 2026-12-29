@@ -120,6 +120,14 @@
   .status.show { display: block; }
   .status.success { background: #e9f4e8; color: #245537; }
   .status.error { background: #fff0ed; color: #9c2f21; }
+  .confirmation-card {
+    background: white; border: 1px solid var(--line); border-left: 4px solid var(--green);
+    border-radius: 16px; box-shadow: 0 18px 55px #15241d0b;
+    margin-top: 20px; padding: clamp(22px, 4vw, 38px);
+  }
+  .confirmation-card h3 { font-size: 1.6rem; margin: 0 0 10px; }
+  .confirmation-card p { color: #536158; margin: 8px 0; }
+  .confirmation-card[hidden] { display: none; }
   .button[disabled] { cursor: wait; opacity: .65; transform: none; }
   footer { color: var(--muted); font-size: .78rem; padding: 24px; text-align: center; }
 
@@ -286,6 +294,11 @@
           </div>
           <p class="privacy-note">By registering, you agree to our <a href="/terms.html">Terms and Conditions</a>.</p>
         </form>
+        <section class="confirmation-card" id="payment-confirmation" role="status" aria-live="polite" hidden>
+          <h3>Payment successful — your registration is confirmed!</h3>
+          <p>Thank you for registering. We look forward to seeing you on <strong>2 February 2027</strong> at <strong>Shree Datta Nursing College, Tirora</strong>.</p>
+          <button class="button" id="register-another" type="button">Register another participant</button>
+        </section>
       </section>
 
       <section class="section" id="policies">
@@ -332,9 +345,17 @@
   const onlineNote = document.getElementById('online-note');
   const cashNote = document.getElementById('cash-note');
   const privacyNote = document.getElementById('privacy-note');
+  const confirmation = document.getElementById('payment-confirmation');
   let pendingPayment = null;
 
   paymentMode.addEventListener('change', updatePaymentMode);
+  document.getElementById('register-another').addEventListener('click', function () {
+    confirmation.hidden = true;
+    form.hidden = false;
+    form.reset();
+    updatePaymentMode();
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   updatePaymentMode();
 
   function updatePaymentMode() {
@@ -464,7 +485,9 @@
         pendingPayment = null;
         form.reset();
         updatePaymentMode();
-        showStatus('Payment verified. Your marathon registration is confirmed.', 'success');
+        form.hidden = true;
+        confirmation.hidden = false;
+        confirmation.scrollIntoView({ behavior: 'smooth', block: 'center' });
         restoreButton();
       })
       .catch(function (error) {

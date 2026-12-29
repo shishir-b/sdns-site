@@ -30,6 +30,15 @@ test('rejects invalid registration data', function () {
   }, /valid age/);
 });
 
+test('excludes unpaid online attempts from admin registrations but keeps cash due entries', function () {
+  const records = api._test.filterConfirmedRegistrations([
+    { PaymentStatus: 'Pending', PaymentMode: 'Online' },
+    { PaymentStatus: 'Cash Due', PaymentMode: 'Cash' },
+    { PaymentStatus: 'Paid', PaymentMode: 'Online' }
+  ]);
+  assert.deepEqual(records.map(function (record) { return record.PaymentStatus; }), ['Cash Due', 'Paid']);
+});
+
 test('checks the shared admin password on login and admin requests', function () {
   const testPassword = ['admin', 'test', 'password'].join('-');
   process.env.ADMIN_PASSWORD = testPassword;

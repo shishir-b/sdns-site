@@ -90,7 +90,6 @@
           <label for="status-filter">Payment status
             <select id="status-filter">
               <option value="">All statuses</option>
-              <option>Pending</option>
               <option>Cash Due</option>
               <option>Paid</option>
             </select>
@@ -107,7 +106,7 @@
         <div class="stat"><span>Total registrations</span><strong id="total-count">0</strong></div>
         <div class="stat"><span>Paid</span><strong id="paid-count">0</strong></div>
         <div class="stat"><span>Cash due</span><strong id="cash-count">0</strong></div>
-        <div class="stat"><span>Online pending</span><strong id="pending-count">0</strong></div>
+        <div class="stat"><span>Online paid</span><strong id="online-paid-count">0</strong></div>
       </div>
 
       <p class="message" id="dashboard-message" role="status" aria-live="polite"></p>
@@ -257,8 +256,10 @@
         registrations.filter(function (item) { return item.paymentStatus === 'Paid'; }).length;
       document.getElementById('cash-count').textContent =
         registrations.filter(function (item) { return item.paymentStatus === 'Cash Due'; }).length;
-      document.getElementById('pending-count').textContent =
-        registrations.filter(function (item) { return item.paymentStatus === 'Pending'; }).length;
+      document.getElementById('online-paid-count').textContent =
+        registrations.filter(function (item) {
+          return item.paymentMode === 'Online' && item.paymentStatus === 'Paid';
+        }).length;
     }
 
     function exportCsv() {

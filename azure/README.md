@@ -24,7 +24,7 @@ The Function App also needs its normal `AzureWebJobsStorage` setting for the Fun
 
 ## Admin site
 
-Open `/admin.html` on the Static Web App, sign in with `ADMIN_PASSWORD`, and use the dashboard to search registrations, filter by payment status, export CSV, and mark cash registrations as paid. There is no admin token-signing secret: the API checks the shared password for admin requests over HTTPS. The page keeps the password in `sessionStorage` only for the current browser tab; signing out clears it. Use a unique password and do not put it in `config.js`, source control, or a URL.
+Open `/admin.html` on the Static Web App, sign in with `ADMIN_PASSWORD`, and use the dashboard to search registrations, filter by payment status, export CSV, and mark cash registrations as paid. Unpaid online attempts remain `Pending` in storage so a captured payment can be retried for verification, but are excluded from the admin registrations list and counts; cash registrations remain visible as `Cash Due`. There is no admin token-signing secret: the API checks the shared password for admin requests over HTTPS. The page keeps the password in `sessionStorage` only for the current browser tab; signing out clears it. Use a unique password and do not put it in `config.js`, source control, or a URL.
 
 ## Updating and redeploying
 
