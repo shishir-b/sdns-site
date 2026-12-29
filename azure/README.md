@@ -30,9 +30,16 @@ Open `/admin.html` on the Static Web App, sign in with `ADMIN_PASSWORD`, and use
 
 Push changes to the branch selected when creating the Static Web App; its GitHub Actions workflow deploys `azure/static/` automatically. Changes under `azure/api/` need a separate `func azure functionapp publish <function-app-name>` deployment. Keep `apiBaseUrl` pointed at the Function App, and keep `ALLOWED_ORIGINS` set to the exact Static Web App URL.
 
-### Deploying the API with GitHub Actions
+### Deploying the API with GitHub Actions (Flex Consumption)
 
-The repository includes `.github/workflows/deploy-function.yml`. In Azure Portal, open the Function App and download its publish profile from **Overview → Get publish profile**. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add the entire profile as `AZURE_FUNCTIONAPP_PUBLISH_PROFILE`. Then run **Actions → Deploy Azure Functions API → Run workflow** once. Afterward, pushes to `master` that change `azure/api/` deploy the API automatically. Keep the publish profile in the GitHub secret only; never commit it.
+The repository includes `.github/workflows/deploy-function.yml`, which uses Azure login with GitHub OpenID Connect (OIDC). Flex Consumption does not use Kudu Zip Deploy or publish-profile authentication, so do not use `AZURE_FUNCTIONAPP_PUBLISH_PROFILE`.
+
+1. In Microsoft Entra ID, create an app registration for GitHub deployment. Under **Certificates & secrets → Federated credentials**, add a GitHub Actions credential for this repository and the `master` branch (`shishir-b/sdns-site`).
+2. In the Function App's **Access control (IAM)**, grant the app registration's service principal the **Contributor** role scoped to this Function App.
+3. In GitHub, add these repository Actions secrets: `AZURE_CLIENT_ID` (app registration's Application/Client ID), `AZURE_TENANT_ID` (Directory/Tenant ID), and `AZURE_SUBSCRIPTION_ID` (the subscription containing the Function App). Never put credentials in the repository.
+4. Run **Actions → Deploy Azure Functions API → Run workflow** once. Afterward, pushes to `master` that change `azure/api/` deploy the API automatically.
+
+The workflow requests an OIDC token (`id-token: write`) and deploys with Azure authentication and remote build; it does not need a publish profile. If using a plan other than Flex Consumption, check that plan's supported deployment method before reusing this workflow.
 
 ## Validate locally
 
