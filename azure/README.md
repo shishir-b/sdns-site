@@ -30,6 +30,10 @@ Open `/admin.html` on the Static Web App, sign in with `ADMIN_PASSWORD`, and use
 
 Push changes to the branch selected when creating the Static Web App; its GitHub Actions workflow deploys `azure/static/` automatically. Changes under `azure/api/` need a separate `func azure functionapp publish <function-app-name>` deployment. Keep `apiBaseUrl` pointed at the Function App, and keep `ALLOWED_ORIGINS` set to the exact Static Web App URL.
 
+### Deploying the API with GitHub Actions
+
+The repository includes `.github/workflows/deploy-function.yml`. In Azure Portal, open the Function App and download its publish profile from **Overview → Get publish profile**. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add the entire profile as `AZURE_FUNCTIONAPP_PUBLISH_PROFILE`. Then run **Actions → Deploy Azure Functions API → Run workflow** once. Afterward, pushes to `master` that change `azure/api/` deploy the API automatically. Keep the publish profile in the GitHub secret only; never commit it.
+
 ## Validate locally
 
 Run the API unit tests with `node --test azure/api/test.js`. The API uses only Node.js built-ins and the Azure Functions v4 Node.js programming model; it does not require npm packages.
