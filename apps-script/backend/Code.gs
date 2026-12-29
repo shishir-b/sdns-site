@@ -1,17 +1,19 @@
 const APP_CONFIG = {
   sheetName: 'Registrations',
+  cashAmountPaise: 20000,
   headers: [
-    'Submitted at', 'Name', 'College', 'Email', 'Mobile', 'Address',
+    'Submitted at', 'Name', 'Mobile', 'Email', 'Education', 'Address',
+    'District', 'Gender', 'Age', 'Blood Group', 'Marathon Category', 'Payment Mode',
     'Payment Status', 'Amount', 'Currency', 'Razorpay Order ID',
     'Razorpay Payment ID', 'Paid at'
   ],
-  amountPaise: 10000,
+  amountPaise: 10100,
   currency: 'INR'
 };
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Marathon Registration');
+    .setTitle('Shree Datta Group Marathon Registration');
 }
 
 function setup() {
@@ -35,6 +37,9 @@ function authorizeRazorpayConnection() {
 
 function createPaymentOrder(form) {
   const registration = validateRegistration_(form);
+  if (registration.paymentMode !== 'Online') {
+    throw new Error('Choose online payment to continue to Razorpay.');
+  }
   const config = getRazorpayConfig_();
   const sheet = getRegistrationSheet_();
   const receipt = 'marathon_' + Utilities.getUuid().replace(/-/g, '').slice(0, 30);
@@ -54,10 +59,16 @@ function createPaymentOrder(form) {
     appendRegistration_(sheet, {
       'Submitted at': new Date(),
       'Name': safeCell_(registration.name),
-      'College': safeCell_(registration.college),
-      'Email': safeCell_(registration.email),
       'Mobile': safeCell_(registration.mobile),
+      'Email': safeCell_(registration.email),
+      'Education': safeCell_(registration.education),
       'Address': safeCell_(registration.address),
+      'District': safeCell_(registration.district),
+      'Gender': registration.gender,
+      'Age': registration.age,
+      'Blood Group': registration.bloodGroup,
+      'Marathon Category': registration.category,
+      'Payment Mode': registration.paymentMode,
       'Payment Status': 'Pending',
       'Amount': config.amount,
       'Currency': config.currency,
@@ -77,9 +88,46 @@ function createPaymentOrder(form) {
     prefill: {
       name: registration.name,
       email: registration.email,
-      contact: registration.mobile
+      contact: razorpayContact_(registration.mobile)
     }
   };
+}
+
+function submitCashRegistration(form) {
+  const registration = validateRegistration_(form);
+  if (registration.paymentMode !== 'Cash') {
+    throw new Error('Choose cash payment to submit a cash registration.');
+  }
+
+  const amount = APP_CONFIG.cashAmountPaise;
+  const sheet = getRegistrationSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    appendRegistration_(sheet, {
+      'Submitted at': new Date(),
+      'Name': safeCell_(registration.name),
+      'Mobile': safeCell_(registration.mobile),
+      'Email': safeCell_(registration.email),
+      'Education': safeCell_(registration.education),
+      'Address': safeCell_(registration.address),
+      'District': safeCell_(registration.district),
+      'Gender': registration.gender,
+      'Age': registration.age,
+      'Blood Group': registration.bloodGroup,
+      'Marathon Category': registration.category,
+      'Payment Mode': registration.paymentMode,
+      'Payment Status': 'Cash Due',
+      'Amount': amount,
+      'Currency': APP_CONFIG.currency,
+      'Razorpay Order ID': '',
+      'Razorpay Payment ID': '',
+      'Paid at': ''
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return { success: true };
 }
 
 function confirmPayment(payment) {
@@ -161,18 +209,51 @@ function validateRegistration_(form) {
   if (!form || typeof form !== 'object') throw new Error('Complete the registration form.');
   const registration = {
     name: cleanText_(form.name, 120),
-    college: cleanText_(form.college, 160),
     email: cleanText_(form.email, 254),
     mobile: cleanText_(form.mobile, 30),
-    address: cleanText_(form.address, 500)
+    education: cleanText_(form.education, 160),
+    address: cleanText_(form.address, 500),
+    district: cleanText_(form.district, 100),
+    gender: cleanText_(form.gender, 20),
+    age: cleanText_(form.age, 3),
+    bloodGroup: cleanText_(form.bloodGroup, 20),
+    category: cleanText_(form.category, 30),
+    paymentMode: cleanText_(form.paymentMode, 20)
   };
   const digits = registration.mobile.replace(/\D/g, '').length;
   if (!registration.name) throw new Error('Name is required.');
   if (digits < 7 || digits > 15) throw new Error('Enter a valid mobile number.');
-  if (registration.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registration.email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registration.email)) {
     throw new Error('Enter a valid email address.');
   }
+  if (!registration.education) throw new Error('Education is required.');
+  if (!registration.address) throw new Error('Address is required.');
+  if (['Male', 'Female', 'Other'].indexOf(registration.gender) < 0) {
+    throw new Error('Select a valid gender.');
+  }
+  if (!/^\d+$/.test(registration.age) || Number(registration.age) < 1 || Number(registration.age) > 120) {
+    throw new Error('Enter a valid age between 1 and 120.');
+  }
+  if (registration.bloodGroup &&
+      ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'].indexOf(registration.bloodGroup) < 0) {
+    throw new Error('Select a valid blood group.');
+  }
+  if (["Girl's 5km", 'Boys 7km'].indexOf(registration.category) < 0) {
+    throw new Error('Select a valid marathon category.');
+  }
+  if (['Online', 'Cash'].indexOf(registration.paymentMode) < 0) {
+    throw new Error('Select a valid payment mode.');
+  }
+  registration.age = Number(registration.age);
   return registration;
+}
+
+function razorpayContact_(mobile) {
+  const digits = mobile.replace(/\D/g, '');
+  if (digits.length === 10) return '+91' + digits;
+  if (digits.length === 11 && digits.charAt(0) === '0') return '+91' + digits.slice(1);
+  if (digits.length === 12 && digits.indexOf('91') === 0) return '+' + digits;
+  return '+' + digits;
 }
 
 function getRegistrationSheet_() {
