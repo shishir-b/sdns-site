@@ -36,6 +36,9 @@
     margin: 0 0 14px; text-transform: uppercase;
   }
   .hero .eyebrow { color: var(--lime); }
+  .hero > .hero-inner > div:first-child > .button {
+    font-size: .88rem; min-height: 40px; padding: 0 17px;
+  }
   .hero h1 {
     font-size: clamp(3.2rem, 7vw, 6.4rem); letter-spacing: -.075em;
     line-height: .91; margin: 0;
@@ -66,6 +69,7 @@
 
   .section { padding-bottom: 72px; padding-top: 42px; }
   #registration { padding-top: 34px; }
+  #registration h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); }
   .section-heading { align-items: end; display: flex; gap: 30px; justify-content: space-between; margin-bottom: 22px; }
   .section h2 { font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -.06em; line-height: 1; margin: 0; }
   .section-intro { color: var(--muted); font-size: .92rem; margin: 0 0 3px; max-width: 290px; }
@@ -96,16 +100,6 @@
   .payment-note p { margin: 0 0 10px; }
   .payment-note p:last-child { margin-bottom: 0; }
   .payment-note[hidden] { display: none; }
-  .policy-list { display: grid; gap: 16px; max-width: 860px; }
-  .policy-card {
-    background: white; border: 1px solid var(--line); border-radius: 16px;
-    padding: clamp(20px, 3vw, 30px); scroll-margin-top: 24px;
-  }
-  .policy-card h3 { font-size: 1.25rem; margin: 0 0 12px; }
-  .policy-card p, .policy-card li { color: #536158; font-size: .92rem; }
-  .policy-card p { margin: 0 0 12px; }
-  .policy-card p:last-child { margin-bottom: 0; }
-  .policy-card ul { margin: 0; padding-left: 22px; }
   .policy-links { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: center; }
   .policy-links a { color: var(--green); font-weight: 750; }
   .policy-links a:hover { text-decoration: underline; }
@@ -146,6 +140,7 @@
     .section { padding-bottom: 44px; padding-top: 24px; }
     #registration { padding-top: 20px; }
     .section h2 { font-size: clamp(1.8rem, 9vw, 2.4rem); }
+    #registration h2 { font-size: clamp(1.6rem, 7vw, 2rem); }
     .form-card { border-radius: 16px; padding: 20px; }
     .form-grid { gap: 17px; grid-template-columns: 1fr; }
     .field-wide { grid-column: auto; }
@@ -282,38 +277,14 @@
         </section>
       </section>
 
-      <section class="section" id="policies">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Participant information</p>
-            <h2>Event policies</h2>
-          </div>
-          <p class="section-intro">Review registration, privacy, and refund terms before submitting.</p>
-        </div>
-
-        <div class="policy-list">
-          <article class="policy-card" id="privacy">
-            <h3>Privacy Policy</h3>
-            <p>We collect your name, mobile number, email, education, address, district, gender, age, marathon category, and payment mode. Blood group is optional. These details are used to administer registration, contact participants about event arrangements, and record payment status.</p>
-            <p>Registration information is stored in Azure. Razorpay processes online payments; this site records payment references and status, not card or UPI credentials.</p>
-            <p>For questions about your registration information, contact the event organizers at <a href="mailto:shishirbhalerao69@gmail.com">shishirbhalerao69@gmail.com</a> or <a href="tel:+918459014341">+91 84590 14341</a>.</p>
-          </article>
-
-          <article class="policy-card" id="cancellation">
-            <h3>Cancellation and Refund Policy</h3>
-            <p>Participant cancellations are non-refundable.</p>
-            <p>If the organizers cancel the event, participants will receive a full refund of the registration fee paid. For refund assistance, contact <a href="mailto:shishirbhalerao69@gmail.com">shishirbhalerao69@gmail.com</a> or <a href="tel:+918459014341">+91 84590 14341</a>.</p>
-          </article>
-        </div>
-      </section>
     </main>
 
     <footer>
       <p>SHREE DATTA GROUP MARATHON / TIRORA</p>
       <nav class="policy-links" aria-label="Event policies">
         <a href="/terms.html">Terms and Conditions</a>
-        <a href="#privacy">Privacy Policy</a>
-        <a href="#cancellation">Cancellation and Refund Policy</a>
+        <a href="/terms.html#privacy">Privacy Policy</a>
+        <a href="/terms.html#cancellation">Cancellation and Refund Policy</a>
         <a href="mailto:shishirbhalerao69@gmail.com">Contact</a>
       </nav>
     </footer>
@@ -366,11 +337,11 @@
 
   function clearInvalidField(event) {
     const field = event.target;
-    if (field.matches('input, textarea, select') && field.checkValidity()) {
+    if (field.matches('input, textarea, select') && field.matches(':valid')) {
       field.classList.remove('invalid');
       field.removeAttribute('aria-invalid');
     }
-    if (form.checkValidity()) status.className = 'status';
+    if (!form.querySelector(':invalid')) status.className = 'status';
   }
 
   form.addEventListener('submit', function (event) {
